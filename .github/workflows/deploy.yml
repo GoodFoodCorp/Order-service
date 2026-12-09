@@ -11,6 +11,8 @@ jobs:
     uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@main
     with:
       app_name: "order-service"
+      test_image: "golang:1.26"
+      test_command: "go vet ./... && go test ./..."
     secrets:
       REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
       REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
