@@ -227,6 +227,7 @@ uniquement si un code promo est utilisé.
 | `PORT` | non (8082) | Port HTTP |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | oui | Base dédiée `order-db` |
 | `DATABASE_URL` | oui | Chaîne pgx (le compose la construit pour le conteneur) |
+| `DB_MAX_CONNS` | non (défaut pgx : max(4, CPU)) | Taille max du pool de connexions **par réplica**. Prévoir réplicas × valeur < `max_connections` de PostgreSQL (100 par défaut). Ne pas la mettre dans l'URL (`pool_max_conns`) : les migrations réutilisent l'URL |
 | `JWT_SECRET` | oui | Secret HS256 partagé avec `auth-service` |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | non | Défauts `goodfood-auth` / `goodfood-api` |
 | `PAYMENT_SERVICE_URL` | non | Défaut `http://payment-service:8086` |

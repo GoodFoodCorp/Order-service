@@ -49,7 +49,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	pool, err := connectWithRetry(ctx, log, cfg.DatabaseURL)
+	pool, err := connectWithRetry(ctx, log, cfg.DatabaseURL, cfg.DBMaxConns)
 	if err != nil {
 		log.Fatal().Err(err).Msg("database unreachable")
 	}
@@ -185,9 +185,9 @@ func newLogger() zerolog.Logger {
 		Timestamp().Str("service", "order-service").Logger()
 }
 
-func connectWithRetry(ctx context.Context, log zerolog.Logger, url string) (*pgxpool.Pool, error) {
+func connectWithRetry(ctx context.Context, log zerolog.Logger, url string, maxConns int) (*pgxpool.Pool, error) {
 	for i := 1; ; i++ {
-		pool, err := postgres.Connect(ctx, url)
+		pool, err := postgres.Connect(ctx, url, maxConns)
 		if err == nil {
 			return pool, nil
 		}
