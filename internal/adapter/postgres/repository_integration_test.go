@@ -23,7 +23,7 @@ func setupRepo(t *testing.T) *OrderRepository {
 	if err := Migrate(url); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	pool, err := Connect(context.Background(), url)
+	pool, err := Connect(context.Background(), url, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

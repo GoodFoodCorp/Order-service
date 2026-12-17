@@ -44,3 +44,26 @@ func TestLoadServiceOverrides(t *testing.T) {
 		t.Errorf("overrides = %q %q", cfg.StockServiceURL, cfg.MenuServiceURL)
 	}
 }
+
+func TestLoadDBMaxConns(t *testing.T) {
+	setRequired(t)
+	cases := []struct {
+		env  string
+		want int
+	}{
+		{"", 0},    // unset: pgxpool default
+		{"10", 10}, // explicit
+		{"abc", 0}, // invalid: ignored
+		{"-3", 0},  // non-positive: ignored
+	}
+	for _, c := range cases {
+		t.Setenv("DB_MAX_CONNS", c.env)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.DBMaxConns != c.want {
+			t.Errorf("DB_MAX_CONNS=%q: DBMaxConns = %d, want %d", c.env, cfg.DBMaxConns, c.want)
+		}
+	}
+}

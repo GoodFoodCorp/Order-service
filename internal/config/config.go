@@ -35,6 +35,11 @@ type Config struct {
 	CompanyAddress   string
 	CompanySIRET     string
 	CompanyVATNumber string
+
+	// DBMaxConns caps the pgx pool per replica (DB_MAX_CONNS). 0 keeps the pgxpool
+	// default, max(4, CPUs), which a busy replica saturates quickly. Keep
+	// replicas x DBMaxConns under PostgreSQL's max_connections.
+	DBMaxConns int
 }
 
 // Load reads the typed configuration from environment variables only
@@ -43,6 +48,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		Port:                getEnv("PORT", "8082"),
 		DatabaseURL:         os.Getenv("DATABASE_URL"),
+		DBMaxConns:          atoiOr(os.Getenv("DB_MAX_CONNS"), 0),
 		JWTSecret:           os.Getenv("JWT_SECRET"),
 		JWTIssuer:           getEnv("JWT_ISSUER", "goodfood-auth"),
 		JWTAudience:         getEnv("JWT_AUDIENCE", "goodfood-api"),

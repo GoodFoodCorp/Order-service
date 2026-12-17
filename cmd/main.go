@@ -49,11 +49,18 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	pool, err := connectWithRetry(ctx, log, cfg.DatabaseURL)
+	pool, err := connectWithRetry(ctx, log, cfg.DatabaseURL, cfg.DBMaxConns)
 	if err != nil {
 		log.Fatal().Err(err).Msg("database unreachable")
 	}
 	defer pool.Close()
+
+	// Readiness uses its own connection: see postgres.NewHealthCheck.
+	dbCheck, closeHealth, err := postgres.NewHealthCheck(ctx, cfg.DatabaseURL)
+	if err != nil {
+		log.Fatal().Err(err).Msg("readiness check setup failed")
+	}
+	defer closeHealth()
 
 	if err := postgres.Migrate(cfg.DatabaseURL); err != nil {
 		log.Fatal().Err(err).Msg("migrations failed")
@@ -106,7 +113,7 @@ func main() {
 		httpadapter.JWTConfig{Secret: cfg.JWTSecret, Issuer: cfg.JWTIssuer, Audience: cfg.JWTAudience},
 		cfg.ServiceAPIKey,
 		log,
-		func(ctx context.Context) error { return pool.Ping(ctx) },
+		dbCheck,
 	)
 
 	runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -185,9 +192,9 @@ func newLogger() zerolog.Logger {
 		Timestamp().Str("service", "order-service").Logger()
 }
 
-func connectWithRetry(ctx context.Context, log zerolog.Logger, url string) (*pgxpool.Pool, error) {
+func connectWithRetry(ctx context.Context, log zerolog.Logger, url string, maxConns int) (*pgxpool.Pool, error) {
 	for i := 1; ; i++ {
-		pool, err := postgres.Connect(ctx, url)
+		pool, err := postgres.Connect(ctx, url, maxConns)
 		if err == nil {
 			return pool, nil
 		}
