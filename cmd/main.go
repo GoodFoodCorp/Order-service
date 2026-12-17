@@ -55,6 +55,13 @@ func main() {
 	}
 	defer pool.Close()
 
+	// Readiness uses its own connection: see postgres.NewHealthCheck.
+	dbCheck, closeHealth, err := postgres.NewHealthCheck(ctx, cfg.DatabaseURL)
+	if err != nil {
+		log.Fatal().Err(err).Msg("readiness check setup failed")
+	}
+	defer closeHealth()
+
 	if err := postgres.Migrate(cfg.DatabaseURL); err != nil {
 		log.Fatal().Err(err).Msg("migrations failed")
 	}
@@ -106,7 +113,7 @@ func main() {
 		httpadapter.JWTConfig{Secret: cfg.JWTSecret, Issuer: cfg.JWTIssuer, Audience: cfg.JWTAudience},
 		cfg.ServiceAPIKey,
 		log,
-		func(ctx context.Context) error { return pool.Ping(ctx) },
+		dbCheck,
 	)
 
 	runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

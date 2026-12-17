@@ -49,3 +49,13 @@ func TestPoolConfigRejectsInvalidURL(t *testing.T) {
 		t.Fatal("expected an error for an invalid URL")
 	}
 }
+
+func TestHealthPoolConfigUsesASingleConnection(t *testing.T) {
+	cfg, err := HealthPoolConfig(testURL + "?pool_max_conns=7")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.MaxConns != 1 {
+		t.Errorf("MaxConns = %d, want 1 (dedicated readiness connection)", cfg.MaxConns)
+	}
+}

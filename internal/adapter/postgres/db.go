@@ -47,6 +47,28 @@ func Connect(ctx context.Context, databaseURL string, maxConns int) (*pgxpool.Po
 	return pool, nil
 }
 
+// HealthPoolConfig is PoolConfig for the readiness connection: a single
+// connection, whatever the URL says.
+func HealthPoolConfig(databaseURL string) (*pgxpool.Config, error) {
+	return PoolConfig(databaseURL, 1)
+}
+
+// NewHealthCheck returns a readiness check backed by its own one-connection
+// pool, so it does not queue behind requests when the application pool is
+// busy: a loaded replica must stay in the Service, only a database that does
+// not answer makes it unready. The connection opens lazily on the first check.
+func NewHealthCheck(ctx context.Context, databaseURL string) (check func(context.Context) error, closeFn func(), err error) {
+	cfg, err := HealthPoolConfig(databaseURL)
+	if err != nil {
+		return nil, nil, err
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return nil, nil, err
+	}
+	return pool.Ping, pool.Close, nil
+}
+
 // Migrate applies embedded SQL migrations (golang-migrate).
 func Migrate(databaseURL string) error {
 	src, err := iofs.New(migrationsFS, "migrations")
