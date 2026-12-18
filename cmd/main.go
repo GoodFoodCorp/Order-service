@@ -77,7 +77,7 @@ func main() {
 		log.Warn().Msg("FRANCHISE_SERVICE_URL not set: opening hours, delivery zone and fees are not checked")
 	}
 	uc := application.NewUseCases(application.Deps{
-		Orders:   postgres.NewOrderRepository(pool),
+		Orders: postgres.NewOrderRepository(pool),
 		// Payments go through Stripe: a longer timeout than the other calls.
 		Payments: paymentclient.New(cfg.PaymentServiceURL, cfg.ServiceAPIKey, httpclient.New("payment-service", httpclient.Settings{Timeout: 15 * time.Second})),
 		Promos:   promoclient.New(cfg.PromoServiceURL, cfg.ServiceAPIKey, httpclient.New("promo-service", httpclient.Settings{})),

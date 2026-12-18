@@ -16,5 +16,10 @@ jobs:
       publish: false
       app_name: "order-service"
       test_image: "golang:1.26"
-      test_command: "go vet ./... && go test ./..."
+      test_command: "go vet ./... && go test -coverprofile=coverage.out ./..."
+      lint_command: "go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 && golangci-lint run"
+      sonar: true
+      sonar_args: "-Dsonar.go.coverage.reportPaths=coverage.out -Dsonar.tests=. -Dsonar.test.inclusions=**/*_test.go -Dsonar.exclusions=**/*_test.go"
       integration_command: "go test -count=1 -tags integration ./..."
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

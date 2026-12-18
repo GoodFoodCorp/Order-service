@@ -12,7 +12,7 @@ import (
 	"goodfood/order-service/internal/platform/requestid"
 )
 
-func get(t *testing.T, c *http.Client, url string, ctx context.Context) (*http.Response, error) {
+func get(ctx context.Context, t *testing.T, c *http.Client, url string) (*http.Response, error) {
 	t.Helper()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	resp, err := c.Do(req)
@@ -24,10 +24,10 @@ func get(t *testing.T, c *http.Client, url string, ctx context.Context) (*http.R
 
 func TestPropagatesTheRequestID(t *testing.T) {
 	var got string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got = r.Header.Get(requestid.Header) }))
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = r.Header.Get(requestid.Header) }))
 	defer srv.Close()
 
-	_, err := get(t, New("svc", Settings{}), srv.URL, requestid.With(context.Background(), "req-42"))
+	_, err := get(requestid.With(context.Background(), "req-42"), t, New("svc", Settings{}), srv.URL)
 
 	if err != nil || got != "req-42" {
 		t.Fatalf("header %q, err %v", got, err)
@@ -47,12 +47,12 @@ func TestBreakerOpensAfterConsecutiveFailuresThenRecovers(t *testing.T) {
 	c := New("flaky", Settings{ConsecutiveFailures: 3, OpenFor: 100 * time.Millisecond})
 
 	for i := 0; i < 3; i++ {
-		resp, err := get(t, c, srv.URL, context.Background())
+		resp, err := get(context.Background(), t, c, srv.URL)
 		if err != nil || resp.StatusCode != http.StatusServiceUnavailable {
 			t.Fatalf("call %d: the 5xx itself must reach the caller (%v)", i, err)
 		}
 	}
-	if _, err := get(t, c, srv.URL, context.Background()); !errors.Is(err, ErrCircuitOpen) {
+	if _, err := get(context.Background(), t, c, srv.URL); !errors.Is(err, ErrCircuitOpen) {
 		t.Fatalf("expected the breaker to be open, got %v", err)
 	}
 	if calls.Load() != 3 {
@@ -61,7 +61,7 @@ func TestBreakerOpensAfterConsecutiveFailuresThenRecovers(t *testing.T) {
 
 	failing.Store(0)
 	time.Sleep(150 * time.Millisecond)
-	if resp, err := get(t, c, srv.URL, context.Background()); err != nil || resp.StatusCode != http.StatusOK {
+	if resp, err := get(context.Background(), t, c, srv.URL); err != nil || resp.StatusCode != http.StatusOK {
 		t.Fatalf("trial call after the open period must go through: %v", err)
 	}
 }

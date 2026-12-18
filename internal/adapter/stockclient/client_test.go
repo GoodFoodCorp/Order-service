@@ -23,7 +23,7 @@ type captured struct {
 	method, path, key, body string
 }
 
-func server(t *testing.T, status int, resp string, got *captured) *httptest.Server {
+func server(_ *testing.T, status int, resp string, got *captured) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		*got = captured{r.Method, r.URL.Path, r.Header.Get("X-Service-Key"), strings.TrimSpace(string(b))}
