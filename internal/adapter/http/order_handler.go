@@ -246,5 +246,5 @@ func (h *OrderHandler) Invoice(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
-	_, _ = w.Write(page)
+	_, _ = w.Write(page) //nolint:gosec // page produite par invoicedoc (html/template, valeurs échappées), servie sous une CSP stricte
 }

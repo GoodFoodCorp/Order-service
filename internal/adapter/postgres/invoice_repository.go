@@ -78,7 +78,7 @@ func (r *InvoiceRepository) sendOne(ctx context.Context, send func(context.Conte
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var orderID string
 	err = tx.QueryRow(ctx,

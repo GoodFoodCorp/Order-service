@@ -116,7 +116,7 @@ func TestLookupErrors(t *testing.T) {
 		{500, `{"error":"internal server error"}`, "500"},
 		{502, `bad gateway`, "502"},
 	} {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(tc.status)
 			_, _ = w.Write([]byte(tc.body))
 		}))

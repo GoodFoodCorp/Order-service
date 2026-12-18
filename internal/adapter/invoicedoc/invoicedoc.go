@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"strings"
 	"time"
+
 	// Invoices show Paris time, whatever the image ships.
 	_ "time/tzdata"
 

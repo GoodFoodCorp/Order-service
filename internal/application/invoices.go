@@ -44,7 +44,7 @@ func (uc *UseCases) GetInvoice(ctx context.Context, actor Actor, orderID string)
 		return nil, err
 	}
 	// The invoice names the customer: not for the courier who delivered it.
-	if !order.IsOwnedBy(actor.UserID) && !(actor.HasRole(RoleManager) && actor.TenantID == order.RestaurantID) {
+	if !order.IsOwnedBy(actor.UserID) && (!actor.HasRole(RoleManager) || actor.TenantID != order.RestaurantID) {
 		return nil, domain.NewForbiddenError("only the customer and the restaurant see the invoice")
 	}
 	if order.ConfirmedAt == nil {

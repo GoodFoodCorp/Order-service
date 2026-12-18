@@ -25,7 +25,7 @@ func PoolConfig(databaseURL string, maxConns int) (*pgxpool.Config, error) {
 		return nil, err
 	}
 	if maxConns > 0 {
-		cfg.MaxConns = int32(maxConns)
+		cfg.MaxConns = int32(maxConns) //nolint:gosec // taille de pool lue de la configuration, bien en deçà de MaxInt32
 	}
 	return cfg, nil
 }
