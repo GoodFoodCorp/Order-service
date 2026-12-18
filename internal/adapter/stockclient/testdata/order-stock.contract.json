@@ -1,0 +1,212 @@
+{
+  "consumer": "order-service",
+  "provider": "stock-service",
+  "version": 1,
+  "ids": {
+    "restaurant": "11111111-1111-1111-1111-111111111111",
+    "stockItem": "44444444-4444-4444-4444-444444444444",
+    "missingStockItem": "99999999-9999-9999-9999-999999999999",
+    "orderNew": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    "orderConsumed": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+    "orderCancelled": "cccccccc-cccc-cccc-cccc-cccccccccccc"
+  },
+  "interactions": [
+    {
+      "name": "check enough stock",
+      "state": "the restaurant has 10 kg of the stock item",
+      "request": {
+        "method": "POST",
+        "path": "/internal/stocks/check",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "tenantId": "11111111-1111-1111-1111-111111111111",
+          "lines": [{ "stockItemId": "44444444-4444-4444-4444-444444444444", "quantity": 2.5 }]
+        }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.available"],
+        "body": { "available": true, "missing": [] }
+      }
+    },
+    {
+      "name": "check not enough stock",
+      "state": "the restaurant has 10 kg of the stock item",
+      "request": {
+        "method": "POST",
+        "path": "/internal/stocks/check",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "tenantId": "11111111-1111-1111-1111-111111111111",
+          "lines": [{ "stockItemId": "44444444-4444-4444-4444-444444444444", "quantity": 50 }]
+        }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.available"],
+        "body": {
+          "available": false,
+          "missing": [
+            {
+              "stockItemId": "44444444-4444-4444-4444-444444444444",
+              "name": "Steak",
+              "unit": "kg",
+              "required": 50,
+              "onHand": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "consume the stock of an order",
+      "state": "the restaurant has 10 kg of the stock item",
+      "request": {
+        "method": "POST",
+        "path": "/internal/stocks/consume",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "orderId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "tenantId": "11111111-1111-1111-1111-111111111111",
+          "lines": [{ "stockItemId": "44444444-4444-4444-4444-444444444444", "quantity": 2.5 }]
+        }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.status"],
+        "body": { "status": "APPLIED", "shortfalls": [] }
+      }
+    },
+    {
+      "name": "consume more than the stock holds",
+      "state": "the restaurant has 10 kg of the stock item",
+      "request": {
+        "method": "POST",
+        "path": "/internal/stocks/consume",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "orderId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "tenantId": "11111111-1111-1111-1111-111111111111",
+          "lines": [{ "stockItemId": "44444444-4444-4444-4444-444444444444", "quantity": 50 }]
+        }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.status"],
+        "body": {
+          "status": "APPLIED",
+          "shortfalls": [{ "stockItemId": "44444444-4444-4444-4444-444444444444", "shortfall": 40 }]
+        }
+      }
+    },
+    {
+      "name": "consume an order twice",
+      "state": "the order already consumed the stock item",
+      "request": {
+        "method": "POST",
+        "path": "/internal/stocks/consume",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "orderId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+          "tenantId": "11111111-1111-1111-1111-111111111111",
+          "lines": [{ "stockItemId": "44444444-4444-4444-4444-444444444444", "quantity": 2.5 }]
+        }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.status"],
+        "body": { "status": "ALREADY_APPLIED", "shortfalls": [] }
+      }
+    },
+    {
+      "name": "consume an order cancelled before",
+      "state": "the order was cancelled before consuming",
+      "request": {
+        "method": "POST",
+        "path": "/internal/stocks/consume",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "orderId": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "tenantId": "11111111-1111-1111-1111-111111111111",
+          "lines": [{ "stockItemId": "44444444-4444-4444-4444-444444444444", "quantity": 2.5 }]
+        }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.status"],
+        "body": { "status": "SKIPPED_CANCELLED", "shortfalls": [] }
+      }
+    },
+    {
+      "name": "consume an unknown stock item",
+      "state": "the restaurant has 10 kg of the stock item",
+      "request": {
+        "method": "POST",
+        "path": "/internal/stocks/consume",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "orderId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "tenantId": "11111111-1111-1111-1111-111111111111",
+          "lines": [{ "stockItemId": "99999999-9999-9999-9999-999999999999", "quantity": 1 }]
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": { "error": "Stock item not found." }
+      }
+    },
+    {
+      "name": "restore the stock of a cancelled order",
+      "state": "the order already consumed the stock item",
+      "request": {
+        "method": "POST",
+        "path": "/internal/stocks/restore",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "orderId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+          "tenantId": "11111111-1111-1111-1111-111111111111"
+        }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.status"],
+        "body": { "status": "RESTORED" }
+      }
+    },
+    {
+      "name": "consume with no line",
+      "state": "the restaurant has 10 kg of the stock item",
+      "request": {
+        "method": "POST",
+        "path": "/internal/stocks/consume",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "orderId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "tenantId": "11111111-1111-1111-1111-111111111111",
+          "lines": []
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": { "error": "Lines must not be empty." }
+      }
+    },
+    {
+      "name": "a wrong service key",
+      "state": "any",
+      "request": {
+        "method": "POST",
+        "path": "/internal/stocks/check",
+        "headers": { "X-Service-Key": "wrong-key" },
+        "body": {
+          "tenantId": "11111111-1111-1111-1111-111111111111",
+          "lines": [{ "stockItemId": "44444444-4444-4444-4444-444444444444", "quantity": 2.5 }]
+        }
+      },
+      "response": {
+        "status": 401,
+        "body": { "error": "Invalid or missing service key" }
+      }
+    }
+  ]
+}
