@@ -6,9 +6,12 @@ on:
       - develop
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@main
+    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@v1
     with:
       app_name: "order-service"
       test_image: "golang:1.26"
@@ -17,3 +20,4 @@ jobs:
       REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
       REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
       ORG_PIPELINE_TOKEN: ${{ secrets.ORG_PIPELINE_TOKEN }}
+      KUBE_CONFIG_B64: ${{ secrets.KUBE_CONFIG_B64 }}
