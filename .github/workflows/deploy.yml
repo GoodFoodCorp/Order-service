@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@feat/quality
+    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@v1
     with:
       verify_deploy: true
       app_name: "order-service"
