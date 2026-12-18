@@ -17,6 +17,7 @@ jobs:
       app_name: "order-service"
       test_image: "golang:1.26"
       test_command: "go vet ./... && go test ./..."
+      integration_command: "go test -count=1 -tags integration ./..."
     secrets:
       REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
       REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
