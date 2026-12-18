@@ -20,9 +20,15 @@ type envelope struct {
 	Data       any       `json:"data"`
 }
 
+// marshalEvent is the message body published on the broker; the contracts in
+// contracts/*-events pin its shape.
+func marshalEvent(e *domain.Event) ([]byte, error) {
+	return json.Marshal(envelope{EventID: e.ID, Type: e.Type, OccurredAt: e.OccurredAt.UTC(), Data: e.Data})
+}
+
 // insertEvent writes an event to the outbox inside the caller's transaction.
 func insertEvent(ctx context.Context, tx pgx.Tx, e *domain.Event) error {
-	payload, err := json.Marshal(envelope{EventID: e.ID, Type: e.Type, OccurredAt: e.OccurredAt.UTC(), Data: e.Data})
+	payload, err := marshalEvent(e)
 	if err != nil {
 		return err
 	}

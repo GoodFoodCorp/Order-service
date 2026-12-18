@@ -1,0 +1,102 @@
+{
+  "consumer": "analytics-service",
+  "provider": "order-service",
+  "version": 1,
+  "ids": {
+    "restaurant": "11111111-1111-1111-1111-111111111111"
+  },
+  "interactions": [
+    {
+      "name": "first page of sales",
+      "state": "the restaurant has 201 orders",
+      "request": {
+        "method": "GET",
+        "path": "/internal/orders/sales",
+        "query": { "restaurantId": "11111111-1111-1111-1111-111111111111", "limit": "200", "offset": "0" },
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$[0].status"],
+        "headers": { "X-Next-Offset": "200" },
+        "body": [
+          {
+            "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "restaurant_id": "11111111-1111-1111-1111-111111111111",
+            "status": "DELIVERED",
+            "total_amount_cents": 2598,
+            "placed_at": "2026-10-10T12:00:00Z",
+            "items": [
+              {
+                "menu_item_id": "22222222-2222-2222-2222-222222222222",
+                "menu_item_name": "Burger",
+                "quantity": 2,
+                "unit_price_cents": 1299
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "last page of sales",
+      "state": "the restaurant has 201 orders",
+      "request": {
+        "method": "GET",
+        "path": "/internal/orders/sales",
+        "query": { "restaurantId": "11111111-1111-1111-1111-111111111111", "limit": "200", "offset": "200" },
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" }
+      },
+      "response": {
+        "status": 200,
+        "absentHeaders": ["X-Next-Offset"],
+        "body": [
+          {
+            "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "restaurant_id": "11111111-1111-1111-1111-111111111111",
+            "status": "DELIVERED",
+            "total_amount_cents": 2598,
+            "placed_at": "2026-10-10T12:00:00Z",
+            "items": [
+              {
+                "menu_item_id": "22222222-2222-2222-2222-222222222222",
+                "menu_item_name": "Burger",
+                "quantity": 2,
+                "unit_price_cents": 1299
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "sales of a restaurant without orders",
+      "state": "the restaurant has no order",
+      "request": {
+        "method": "GET",
+        "path": "/internal/orders/sales",
+        "query": { "restaurantId": "11111111-1111-1111-1111-111111111111", "limit": "200", "offset": "0" },
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" }
+      },
+      "response": {
+        "status": 200,
+        "absentHeaders": ["X-Next-Offset"],
+        "body": []
+      }
+    },
+    {
+      "name": "sales with a wrong service key",
+      "state": "any",
+      "request": {
+        "method": "GET",
+        "path": "/internal/orders/sales",
+        "query": { "restaurantId": "11111111-1111-1111-1111-111111111111", "limit": "200", "offset": "0" },
+        "headers": { "X-Service-Key": "wrong-key" }
+      },
+      "response": {
+        "status": 401,
+        "body": { "error": "invalid or missing service key" }
+      }
+    }
+  ]
+}
