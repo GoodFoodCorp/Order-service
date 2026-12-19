@@ -46,17 +46,17 @@ func main() {
 		log.Fatal().Err(err).Msg("invalid configuration")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
+	startCtx, cancelStart := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancelStart()
 
-	pool, err := connectWithRetry(ctx, log, cfg.DatabaseURL, cfg.DBMaxConns)
+	pool, err := connectWithRetry(startCtx, log, cfg.DatabaseURL, cfg.DBMaxConns)
 	if err != nil {
 		log.Fatal().Err(err).Msg("database unreachable")
 	}
 	defer pool.Close()
 
 	// Readiness uses its own connection: see postgres.NewHealthCheck.
-	dbCheck, closeHealth, err := postgres.NewHealthCheck(ctx, cfg.DatabaseURL)
+	dbCheck, closeHealth, err := postgres.NewHealthCheck(startCtx, cfg.DatabaseURL)
 	if err != nil {
 		log.Fatal().Err(err).Msg("readiness check setup failed")
 	}
