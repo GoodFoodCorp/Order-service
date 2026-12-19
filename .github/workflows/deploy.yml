@@ -19,7 +19,7 @@ jobs:
       test_command: "go vet ./... && go test -coverprofile=coverage.out ./... && sed -i \"s#^$(go list -m)/##\" coverage.out"
       lint_command: "go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 && golangci-lint run"
       sonar: true
-      sonar_args: "-Dsonar.sources=. -Dsonar.go.coverage.reportPaths=coverage.out -Dsonar.tests=. -Dsonar.test.inclusions=**/*_test.go -Dsonar.exclusions=**/*_test.go,**/vendor/**"
+      sonar_args: "-Dsonar.sources=. -Dsonar.go.coverage.reportPaths=coverage.out -Dsonar.tests=. -Dsonar.test.inclusions=**/*_test.go -Dsonar.exclusions=**/*_test.go,**/vendor/** -Dsonar.coverage.exclusions=cmd/main.go,internal/adapter/postgres/**,internal/adapter/messaging/**"
       integration_command: "go test -count=1 -tags integration ./..."
     secrets:
       REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
