@@ -1,0 +1,26 @@
+{
+  "producer": "payment-service",
+  "consumers": ["order-service"],
+  "exchange": "goodfood.events",
+  "version": 1,
+  "messages": [
+    {
+      "name": "payment succeeded",
+      "routingKey": "payment.succeeded",
+      "exact": ["$.type", "$.data.status"],
+      "body": {
+        "eventId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+        "type": "payment.succeeded",
+        "occurredAt": "2026-10-10T12:00:00Z",
+        "data": {
+          "paymentId": "pppppppp-pppp-pppp-pppp-pppppppppppp",
+          "orderId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "customerId": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "amountCents": 2598,
+          "currency": "eur",
+          "status": "SUCCEEDED"
+        }
+      }
+    }
+  ]
+}

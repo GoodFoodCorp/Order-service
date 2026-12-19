@@ -1,0 +1,114 @@
+{
+  "producer": "order-service",
+  "consumers": ["delivery-service"],
+  "exchange": "goodfood.events",
+  "version": 1,
+  "messages": [
+    {
+      "name": "delivery order confirmed",
+      "routingKey": "order.confirmed",
+      "exact": ["$.type", "$.data.status", "$.data.fulfillment"],
+      "body": {
+        "eventId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+        "type": "order.confirmed",
+        "occurredAt": "2026-10-10T12:00:00Z",
+        "data": {
+          "orderId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "customerId": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "restaurantId": "11111111-1111-1111-1111-111111111111",
+          "status": "CONFIRMED",
+          "deliveryAddress": "10 rue de Rivoli, Paris",
+          "amountDueCents": 2897,
+          "fulfillment": "DELIVERY",
+          "tipCents": 100
+        }
+      }
+    },
+    {
+      "name": "delivery order in preparation",
+      "routingKey": "order.in_preparation",
+      "exact": ["$.type", "$.data.status", "$.data.fulfillment"],
+      "body": {
+        "eventId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+        "type": "order.in_preparation",
+        "occurredAt": "2026-10-10T12:00:00Z",
+        "data": {
+          "orderId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "customerId": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "restaurantId": "11111111-1111-1111-1111-111111111111",
+          "status": "IN_PREPARATION",
+          "deliveryAddress": "10 rue de Rivoli, Paris",
+          "amountDueCents": 2897,
+          "fulfillment": "DELIVERY",
+          "tipCents": 100,
+          "dropoffLat": 48.8782228,
+          "dropoffLng": 2.3638221
+        }
+      }
+    },
+    {
+      "name": "delivery order ready",
+      "routingKey": "order.ready_for_pickup",
+      "exact": ["$.type", "$.data.status", "$.data.fulfillment"],
+      "body": {
+        "eventId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+        "type": "order.ready_for_pickup",
+        "occurredAt": "2026-10-10T12:00:00Z",
+        "data": {
+          "orderId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "customerId": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "restaurantId": "11111111-1111-1111-1111-111111111111",
+          "status": "READY_FOR_PICKUP",
+          "deliveryAddress": "10 rue de Rivoli, Paris",
+          "amountDueCents": 2897,
+          "fulfillment": "DELIVERY",
+          "tipCents": 100,
+          "dropoffLat": 48.8782228,
+          "dropoffLng": 2.3638221
+        }
+      }
+    },
+    {
+      "name": "pickup order ready",
+      "routingKey": "order.ready_for_pickup",
+      "exact": ["$.type", "$.data.status", "$.data.fulfillment"],
+      "body": {
+        "eventId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+        "type": "order.ready_for_pickup",
+        "occurredAt": "2026-10-10T12:00:00Z",
+        "data": {
+          "orderId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+          "customerId": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "restaurantId": "11111111-1111-1111-1111-111111111111",
+          "status": "READY_FOR_PICKUP",
+          "deliveryAddress": "",
+          "amountDueCents": 2598,
+          "fulfillment": "PICKUP",
+          "tipCents": 0
+        }
+      }
+    },
+    {
+      "name": "order cancelled by the restaurant",
+      "routingKey": "order.cancelled",
+      "exact": ["$.type", "$.data.status", "$.data.cancelledBy"],
+      "body": {
+        "eventId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+        "type": "order.cancelled",
+        "occurredAt": "2026-10-10T12:00:00Z",
+        "data": {
+          "orderId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "customerId": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "restaurantId": "11111111-1111-1111-1111-111111111111",
+          "status": "CANCELLED",
+          "deliveryAddress": "10 rue de Rivoli, Paris",
+          "amountDueCents": 2897,
+          "fulfillment": "DELIVERY",
+          "tipCents": 100,
+          "cancelledBy": "RESTAURANT",
+          "cancellationReason": "ITEM_UNAVAILABLE"
+        }
+      }
+    }
+  ]
+}

@@ -1,7 +1,9 @@
 package domain
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -50,21 +52,39 @@ func TestNewOrder(t *testing.T) {
 			items: nil, wantErr: true,
 		},
 		{
+			name:       "fifty of one dish is the most",
+			customerID: "c1", restaurantID: "r1", deliveryAddress: "12 rue de Paris",
+			items:   []NewOrderItemInput{{MenuItemID: "11111111-1111-4111-8111-111111111111", MenuItemName: "Burger", Quantity: MaxItemQuantity, UnitPriceCents: 100}},
+			wantErr: false, wantTotal: MaxItemQuantity * 100,
+		},
+		{
+			name:       "more than fifty of one dish",
+			customerID: "c1", restaurantID: "r1", deliveryAddress: "12 rue de Paris",
+			items:   []NewOrderItemInput{{MenuItemID: "11111111-1111-4111-8111-111111111111", MenuItemName: "Burger", Quantity: MaxItemQuantity + 1, UnitPriceCents: 100}},
+			wantErr: true,
+		},
+		{
+			name:       "instructions too long",
+			customerID: "c1", restaurantID: "r1", deliveryAddress: "12 rue de Paris",
+			items:   []NewOrderItemInput{{MenuItemID: "11111111-1111-4111-8111-111111111111", MenuItemName: "Burger", Quantity: 1, UnitPriceCents: 100, SpecialInstructions: strings.Repeat("é", MaxInstructionsLength+1)}},
+			wantErr: true,
+		},
+		{
 			name:       "zero quantity",
 			customerID: "c1", restaurantID: "r1", deliveryAddress: "12 rue de Paris",
-			items:   []NewOrderItemInput{{MenuItemID: "m1", MenuItemName: "Burger", Quantity: 0, UnitPriceCents: 100}},
+			items:   []NewOrderItemInput{{MenuItemID: "11111111-1111-4111-8111-111111111111", MenuItemName: "Burger", Quantity: 0, UnitPriceCents: 100}},
 			wantErr: true,
 		},
 		{
 			name:       "negative price",
 			customerID: "c1", restaurantID: "r1", deliveryAddress: "12 rue de Paris",
-			items:   []NewOrderItemInput{{MenuItemID: "m1", MenuItemName: "Burger", Quantity: 1, UnitPriceCents: -5}},
+			items:   []NewOrderItemInput{{MenuItemID: "11111111-1111-4111-8111-111111111111", MenuItemName: "Burger", Quantity: 1, UnitPriceCents: -5}},
 			wantErr: true,
 		},
 		{
 			name:       "item without name",
 			customerID: "c1", restaurantID: "r1", deliveryAddress: "12 rue de Paris",
-			items:   []NewOrderItemInput{{MenuItemID: "m1", MenuItemName: " ", Quantity: 1, UnitPriceCents: 100}},
+			items:   []NewOrderItemInput{{MenuItemID: "11111111-1111-4111-8111-111111111111", MenuItemName: " ", Quantity: 1, UnitPriceCents: 100}},
 			wantErr: true,
 		},
 	}
@@ -146,4 +166,95 @@ func TestOrderOwnership(t *testing.T) {
 	order := &Order{CustomerID: "user-1"}
 	assert.True(t, order.IsOwnedBy("user-1"))
 	assert.False(t, order.IsOwnedBy("user-2"))
+}
+
+func TestNewOrder_starts_with_stock_sync_none(t *testing.T) {
+	o, err := NewOrder("c1", "r1", "12 rue de Paris", validItems())
+	require.NoError(t, err)
+	assert.Equal(t, StockSyncNone, o.StockSync)
+}
+
+// ── Reprice: the catalog, not the client, is the price authority ───────────
+
+func TestRepriceReplacesClientPricesAndRecomputesTheTotal(t *testing.T) {
+	order, err := NewOrder("cust-1", "resto-1", "12 rue de Paris", []NewOrderItemInput{
+		{MenuItemID: "11111111-1111-4111-8111-111111111111", MenuItemName: "Burger", Quantity: 2, UnitPriceCents: 1},
+		{MenuItemID: "22222222-2222-4222-8222-222222222222", MenuItemName: "Soda", Quantity: 3, UnitPriceCents: 1},
+	})
+	require.NoError(t, err)
+	require.Equal(t, int64(5), order.TotalAmountCents, "the claimed prices, before repricing")
+
+	priced := []OrderItem{
+		{MenuItemID: order.Items[0].MenuItemID, MenuItemName: "Burger Deluxe", Quantity: 2, UnitPriceCents: 1299},
+		{MenuItemID: order.Items[1].MenuItemID, MenuItemName: "Soda", Quantity: 3, UnitPriceCents: 300},
+	}
+	require.NoError(t, order.Reprice(priced))
+
+	assert.Equal(t, int64(2*1299+3*300), order.TotalAmountCents)
+	assert.Equal(t, int64(1299), order.Items[0].UnitPriceCents)
+	assert.Equal(t, "Burger Deluxe", order.Items[0].MenuItemName)
+	assert.NotEmpty(t, order.Items[0].ID, "line ids are kept")
+}
+
+func TestRepriceRefusesLinesThatDoNotMatchTheOrder(t *testing.T) {
+	newOrder := func() *Order {
+		o, err := NewOrder("cust-1", "resto-1", "12 rue de Paris", []NewOrderItemInput{
+			{MenuItemID: "11111111-1111-4111-8111-111111111111", MenuItemName: "Burger", Quantity: 2, UnitPriceCents: 1299},
+		})
+		require.NoError(t, err)
+		return o
+	}
+	good := func(o *Order) OrderItem {
+		return OrderItem{MenuItemID: o.Items[0].MenuItemID, MenuItemName: "Burger", Quantity: 2, UnitPriceCents: 1299}
+	}
+
+	o := newOrder()
+	assert.Error(t, o.Reprice(nil), "no lines")
+
+	o = newOrder()
+	extra := good(o)
+	assert.Error(t, o.Reprice([]OrderItem{good(o), extra}), "an extra line")
+
+	o = newOrder()
+	other := good(o)
+	other.MenuItemID = "99999999-9999-4999-8999-999999999999"
+	assert.Error(t, o.Reprice([]OrderItem{other}), "a different dish")
+
+	o = newOrder()
+	moreQty := good(o)
+	moreQty.Quantity = 5
+	assert.Error(t, o.Reprice([]OrderItem{moreQty}), "the quantity is the customer's, not the catalog's")
+
+	o = newOrder()
+	free := good(o)
+	free.UnitPriceCents = 0
+	assert.Error(t, o.Reprice([]OrderItem{free}), "a free dish is a catalog bug, never charge 0")
+
+	o = newOrder()
+	assert.Equal(t, int64(2*1299), o.TotalAmountCents, "a refused reprice leaves the order untouched")
+}
+
+func TestNewListFilterClampsThePage(t *testing.T) {
+	f := NewListFilter(0, -5, nil)
+	if f.Limit != DefaultPageSize || f.Offset != 0 {
+		t.Fatalf("got %+v", f)
+	}
+	if f := NewListFilter(10_000, 20, []OrderStatus{StatusConfirmed}); f.Limit != MaxPageSize || f.Offset != 20 || len(f.Statuses) != 1 {
+		t.Fatalf("got %+v", f)
+	}
+}
+
+func TestNewCancellation(t *testing.T) {
+	at := time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC)
+
+	c, err := NewCancellation(CancelledByCustomer, " wait_too_long ", "  trop long  ", at)
+	if err != nil || c.Reason != ReasonWaitTooLong || c.Comment != "trop long" || !c.At.Equal(at) {
+		t.Fatalf("got %+v, %v", c, err)
+	}
+	if _, err := NewCancellation(CancelledByCustomer, "OTHER", strings.Repeat("é", 301), at); err == nil {
+		t.Fatal("a comment over 300 characters is refused")
+	}
+	if _, err := NewCancellation("COURIER", "OTHER", "accident", at); err == nil {
+		t.Fatal("couriers do not cancel orders")
+	}
 }

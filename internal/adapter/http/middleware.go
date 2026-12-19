@@ -2,16 +2,15 @@ package http
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
 
 	"goodfood/order-service/internal/application"
+	"goodfood/order-service/internal/platform/requestid"
 )
 
 type contextKey string
@@ -31,7 +30,8 @@ func RequestID(next http.Handler) http.Handler {
 			id = uuid.NewString()
 		}
 		w.Header().Set(headerRequestID, id)
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKeyRequestID, id)))
+		ctx := requestid.With(context.WithValue(r.Context(), ctxKeyRequestID, id), id)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
@@ -64,10 +64,10 @@ func (r *statusRecorder) WriteHeader(code int) {
 	r.ResponseWriter.WriteHeader(code)
 }
 
-// Auth validates the HS256 JWT issued by auth-service (shared secret,
+// Auth validates the HS256 access token issued by auth-service (shared secret,
 // ADR-001) from the Authorization: Bearer header or the auth_token cookie,
 // and stores the Actor in the request context.
-func Auth(jwtSecret string) func(http.Handler) http.Handler {
+func Auth(cfg JWTConfig) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			tokenString := ""
@@ -81,19 +81,9 @@ func Auth(jwtSecret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			token, err := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
-				if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-					return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
-				}
-				return []byte(jwtSecret), nil
-			})
-			if err != nil || !token.Valid {
+			claims, err := parseAccessToken(tokenString, cfg)
+			if err != nil {
 				writeError(w, r, http.StatusUnauthorized, "invalid or expired token")
-				return
-			}
-			claims, ok := token.Claims.(jwt.MapClaims)
-			if !ok {
-				writeError(w, r, http.StatusUnauthorized, "invalid token claims")
 				return
 			}
 
@@ -105,6 +95,9 @@ func Auth(jwtSecret string) func(http.Handler) http.Handler {
 			}
 			if tid, ok := claims["tenant_id"].(string); ok {
 				actor.TenantID = tid
+			}
+			if email, ok := claims["email"].(string); ok {
+				actor.Email = email
 			}
 			if slugs, ok := claims["role_slugs"].([]interface{}); ok {
 				for _, s := range slugs {

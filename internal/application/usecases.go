@@ -11,6 +11,8 @@ type Actor struct {
 	TenantID  string
 	RoleSlugs []string
 	Token     string
+	// Email is the customer's, from the access token: their invoices go there.
+	Email string
 }
 
 func (a Actor) HasRole(slug string) bool {
@@ -36,8 +38,28 @@ type UseCases struct {
 	orders   domain.OrderRepository
 	payments domain.PaymentService
 	promos   domain.PromoService
+	recipes  domain.RecipeService
+	stock    domain.StockService
+	catalog  domain.MenuCatalog
+	restos   domain.RestaurantService
+	invoices *InvoiceDeps            // nil: no invoices
+	reviews  domain.ReviewRepository // nil: no reviews
 }
 
-func NewUseCases(orders domain.OrderRepository, payments domain.PaymentService, promos domain.PromoService) *UseCases {
-	return &UseCases{orders: orders, payments: payments, promos: promos}
+// Deps lists the ports the use cases need.
+type Deps struct {
+	Orders   domain.OrderRepository
+	Payments domain.PaymentService
+	Promos   domain.PromoService
+	Recipes  domain.RecipeService
+	Stock    domain.StockService
+	Catalog  domain.MenuCatalog
+	// Restaurants is optional: without it opening hours and delivery zones
+	// are not checked and no delivery fee is charged.
+	Restaurants domain.RestaurantService
+}
+
+func NewUseCases(d Deps) *UseCases {
+	return &UseCases{orders: d.Orders, payments: d.Payments, promos: d.Promos,
+		recipes: d.Recipes, stock: d.Stock, catalog: d.Catalog, restos: d.Restaurants}
 }
