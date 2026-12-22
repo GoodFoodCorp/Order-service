@@ -1,0 +1,136 @@
+{
+  "consumer": "order-service",
+  "provider": "payment-service",
+  "version": 1,
+  "ids": {
+    "customer": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+    "orderNew": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    "orderAwaiting": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+    "orderPaid": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+    "orderUnknown": "dddddddd-dddd-dddd-dddd-dddddddddddd"
+  },
+  "interactions": [
+    {
+      "name": "create a payment intent",
+      "state": "the order has no payment",
+      "request": {
+        "method": "POST",
+        "path": "/internal/payments/intents",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "order_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "customer_id": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+          "amount_cents": 2598,
+          "currency": "eur",
+          "payment_method_id": ""
+        }
+      },
+      "response": {
+        "status": 201,
+        "exact": ["$.status", "$.currency", "$.amount_cents", "$.order_id", "$.customer_id"],
+        "body": {
+          "order_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "customer_id": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+          "intent_id": "pi_example",
+          "client_secret": "pi_example_secret_example",
+          "status": "PENDING",
+          "amount_cents": 2598,
+          "currency": "eur"
+        }
+      }
+    },
+    {
+      "name": "read an awaiting payment",
+      "state": "the order has a payment the provider reports as paid",
+      "request": {
+        "method": "GET",
+        "path": "/internal/payments/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.status", "$.currency", "$.amount_cents", "$.order_id", "$.customer_id"],
+        "body": {
+          "order_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+          "customer_id": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+          "status": "SUCCEEDED",
+          "amount_cents": 2598,
+          "currency": "eur"
+        }
+      }
+    },
+    {
+      "name": "read the payment of an unknown order",
+      "state": "the order has no payment",
+      "request": {
+        "method": "GET",
+        "path": "/internal/payments/dddddddd-dddd-dddd-dddd-dddddddddddd",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" }
+      },
+      "response": {
+        "status": 404,
+        "body": { "error": "payment not found for this order" }
+      }
+    },
+    {
+      "name": "refund a paid order",
+      "state": "the order has a succeeded payment",
+      "request": {
+        "method": "POST",
+        "path": "/internal/payments/cccccccc-cccc-cccc-cccc-cccccccccccc/refund",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.status"],
+        "body": { "status": "REFUNDED" }
+      }
+    },
+    {
+      "name": "refund the payment of an unknown order",
+      "state": "the order has no payment",
+      "request": {
+        "method": "POST",
+        "path": "/internal/payments/dddddddd-dddd-dddd-dddd-dddddddddddd/refund",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" }
+      },
+      "response": {
+        "status": 404,
+        "body": { "error": "payment not found for this order" }
+      }
+    },
+    {
+      "name": "intent with a non-positive amount",
+      "state": "the order has no payment",
+      "request": {
+        "method": "POST",
+        "path": "/internal/payments/intents",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": {
+          "order_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "customer_id": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+          "amount_cents": 0,
+          "currency": "eur",
+          "payment_method_id": ""
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": { "error": "amount must be greater than zero" }
+      }
+    },
+    {
+      "name": "a wrong service key",
+      "state": "any",
+      "request": {
+        "method": "GET",
+        "path": "/internal/payments/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        "headers": { "X-Service-Key": "wrong-key" }
+      },
+      "response": {
+        "status": 401,
+        "body": { "error": "invalid or missing service key" }
+      }
+    }
+  ]
+}

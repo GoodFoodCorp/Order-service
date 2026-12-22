@@ -1,0 +1,167 @@
+{
+  "consumer": "order-service",
+  "provider": "franchise-service",
+  "version": 1,
+  "ids": {
+    "restaurant": "11111111-1111-1111-1111-111111111111",
+    "restaurantUnknown": "99999999-9999-9999-9999-999999999999"
+  },
+  "interactions": [
+    {
+      "name": "quote an address in the delivery zone",
+      "state": "the restaurant is open and the address is in its zone",
+      "request": {
+        "method": "POST",
+        "path": "/internal/restaurants/11111111-1111-1111-1111-111111111111/quote",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": { "address": "10 rue de Rivoli, Paris" }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.canOrder", "$.refusal"],
+        "body": {
+          "canOrder": true,
+          "refusal": null,
+          "deliveryFeeCents": 299,
+          "minimumOrderCents": 0,
+          "prepTimeMinutes": 20,
+          "estimatedDeliveryMinutes": 35,
+          "dropoffLatitude": 48.8782228,
+          "dropoffLongitude": 2.3638221
+        }
+      }
+    },
+    {
+      "name": "quote while the restaurant is closed",
+      "state": "the restaurant is closed at this hour",
+      "request": {
+        "method": "POST",
+        "path": "/internal/restaurants/11111111-1111-1111-1111-111111111111/quote",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": { "address": "10 rue de Rivoli, Paris" }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.canOrder", "$.refusal"],
+        "body": { "canOrder": false, "refusal": "CLOSED" }
+      }
+    },
+    {
+      "name": "quote while orders are paused",
+      "state": "the restaurant paused its orders",
+      "request": {
+        "method": "POST",
+        "path": "/internal/restaurants/11111111-1111-1111-1111-111111111111/quote",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": { "address": "10 rue de Rivoli, Paris" }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.canOrder", "$.refusal"],
+        "body": { "canOrder": false, "refusal": "PAUSED" }
+      }
+    },
+    {
+      "name": "quote an address out of the zone",
+      "state": "the address is out of the delivery zone",
+      "request": {
+        "method": "POST",
+        "path": "/internal/restaurants/11111111-1111-1111-1111-111111111111/quote",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": { "address": "10 rue de Rivoli, Paris" }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.canOrder", "$.refusal"],
+        "body": { "canOrder": false, "refusal": "OUTOFZONE" }
+      }
+    },
+    {
+      "name": "quote an address that cannot be found",
+      "state": "the address cannot be found",
+      "request": {
+        "method": "POST",
+        "path": "/internal/restaurants/11111111-1111-1111-1111-111111111111/quote",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": { "address": "10 rue de Rivoli, Paris" }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.canOrder", "$.refusal"],
+        "body": { "canOrder": false, "refusal": "UNKNOWNADDRESS" }
+      }
+    },
+    {
+      "name": "quote an inactive restaurant",
+      "state": "the restaurant is inactive",
+      "request": {
+        "method": "POST",
+        "path": "/internal/restaurants/11111111-1111-1111-1111-111111111111/quote",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": { "address": "10 rue de Rivoli, Paris" }
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.canOrder", "$.refusal"],
+        "body": { "canOrder": false, "refusal": "INACTIVE" }
+      }
+    },
+    {
+      "name": "quote an unknown restaurant",
+      "state": "any",
+      "request": {
+        "method": "POST",
+        "path": "/internal/restaurants/99999999-9999-9999-9999-999999999999/quote",
+        "headers": { "X-Service-Key": "${SERVICE_KEY}" },
+        "body": { "address": "10 rue de Rivoli, Paris" }
+      },
+      "response": {
+        "status": 404,
+        "body": { "error": "Restaurant not found." }
+      }
+    },
+    {
+      "name": "quote with a wrong service key",
+      "state": "any",
+      "request": {
+        "method": "POST",
+        "path": "/internal/restaurants/11111111-1111-1111-1111-111111111111/quote",
+        "headers": { "X-Service-Key": "wrong-key" },
+        "body": { "address": "10 rue de Rivoli, Paris" }
+      },
+      "response": {
+        "status": 401,
+        "body": { "error": "Invalid or missing service key" }
+      }
+    },
+    {
+      "name": "describe a restaurant",
+      "state": "the restaurant is open and the address is in its zone",
+      "request": {
+        "method": "GET",
+        "path": "/api/restaurants/11111111-1111-1111-1111-111111111111"
+      },
+      "response": {
+        "status": 200,
+        "exact": ["$.name", "$.address", "$.city"],
+        "body": {
+          "name": "Good Food République",
+          "address": "12 place de la République",
+          "city": "Paris"
+        }
+      }
+    },
+    {
+      "name": "describe an unknown restaurant",
+      "state": "any",
+      "request": {
+        "method": "GET",
+        "path": "/api/restaurants/99999999-9999-9999-9999-999999999999"
+      },
+      "response": {
+        "status": 404,
+        "body": { "error": "Restaurant not found." }
+      }
+    }
+  ]
+}
