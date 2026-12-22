@@ -46,7 +46,8 @@ func main() {
 		log.Fatal().Err(err).Msg("invalid configuration")
 	}
 
-	startCtx, cancelStart := context.WithTimeout(context.Background(), 60*time.Second)
+	rootCtx := context.Background()
+	startCtx, cancelStart := context.WithTimeout(rootCtx, 60*time.Second)
 	defer cancelStart()
 
 	pool, err := connectWithRetry(startCtx, log, cfg.DatabaseURL, cfg.DBMaxConns)
@@ -116,7 +117,7 @@ func main() {
 		dbCheck,
 	)
 
-	runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	runCtx, stop := signal.NotifyContext(rootCtx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go runStockRetry(runCtx, log, uc, postgres.NewLocker(pool))
 	go runInvoices(runCtx, log, uc)
