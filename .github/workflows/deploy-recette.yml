@@ -1,0 +1,29 @@
+name: CI recette order-service
+
+on:
+  push:
+    branches:
+      - recette
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@v1
+    with:
+      # Recette : image construite et tag publié dans envs/recette, rien n'est déployé.
+      environment: "recette"
+      app_name: "order-service"
+      test_image: "golang:1.26"
+      test_command: "go vet ./... && go test -coverprofile=coverage.out ./... && sed -i \"s#^$(go list -m)/##\" coverage.out"
+      lint_command: "go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 && golangci-lint run"
+      sonar: false
+      integration_command: "go test -count=1 -tags integration ./..."
+    secrets:
+      REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+      REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+      ORG_PIPELINE_TOKEN: ${{ secrets.ORG_PIPELINE_TOKEN }}
+      KUBE_CONFIG_B64: ${{ secrets.KUBE_CONFIG_B64 }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
