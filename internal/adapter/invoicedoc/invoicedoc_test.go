@@ -26,6 +26,9 @@ func TestInvoicePageEscapesWhatCustomersAndRestaurantsTyped(t *testing.T) {
 	if strings.Contains(string(page), "<script>alert") || !strings.Contains(string(page), "GF-2026-000001") {
 		t.Fatal("the page must escape data and show the number")
 	}
+	if !strings.Contains(string(page), "Commande #EF1234") {
+		t.Error("the page names the order like the rest of the app: by the end of its id")
+	}
 }
 
 func TestTextListsLinesDiscountTipAndTotals(t *testing.T) {
@@ -34,7 +37,7 @@ func TestTextListsLinesDiscountTipAndTotals(t *testing.T) {
 		Lines:         []domain.InvoiceLine{{Label: "Burger", Quantity: 2, TotalCents: 2000, VATRate: 10}},
 		DiscountCents: 300, TipCents: 150, TotalExclVATCents: 1500, TotalVATCents: 150, TotalCents: 1650}
 	txt := Text(inv)
-	for _, want := range []string{"GF-2026-000002", "Good Food SAS", "#abcdef12,", "2 × Burger : " + Euros(2000) + " (TVA 10 %)",
+	for _, want := range []string{"GF-2026-000002", "Good Food SAS", "#234567,", "2 × Burger : " + Euros(2000) + " (TVA 10 %)",
 		"Réduction : -" + Euros(300), "Pourboire : " + Euros(150), "Total payé TTC : " + Euros(1650)} {
 		if !strings.Contains(txt, want) {
 			t.Errorf("text lacks %q:\n%s", want, txt)
@@ -45,7 +48,7 @@ func TestTextListsLinesDiscountTipAndTotals(t *testing.T) {
 	if strings.Contains(short, "Réduction") || strings.Contains(short, "Pourboire") {
 		t.Error("no discount or tip line when there is none")
 	}
-	if !strings.Contains(short, "#ab,") {
+	if !strings.Contains(short, "#AB,") {
 		t.Errorf("short order id kept whole: %s", short)
 	}
 }

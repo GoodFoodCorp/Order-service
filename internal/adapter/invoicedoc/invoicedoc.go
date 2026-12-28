@@ -41,8 +41,11 @@ var paris = func() *time.Location {
 
 func date(t time.Time) string { return t.In(paris).Format("02/01/2006 à 15:04") }
 
+// shortRef is the order number shown to people: the end of the id, as in the apps.
+func shortRef(id string) string { return strings.ToUpper(id[max(0, len(id)-6):]) }
+
 var page = template.Must(template.New("invoice").Funcs(template.FuncMap{
-	"euros": Euros, "date": date, "short": func(id string) string { return id[:min(8, len(id))] },
+	"euros": Euros, "date": date, "short": shortRef,
 	"pickup": func(f domain.Fulfillment) bool { return f == domain.FulfillmentPickup },
 }).Parse(`<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Facture {{.Number}}</title>
@@ -94,7 +97,7 @@ func HTML(inv *domain.Invoice) ([]byte, error) {
 // Text is the invoice for mail clients without HTML.
 func Text(inv *domain.Invoice) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Facture %s — %s\nCommande #%s, %s\n\n", inv.Number, inv.Seller.Name, inv.OrderID[:min(8, len(inv.OrderID))], date(inv.IssuedAt))
+	fmt.Fprintf(&b, "Facture %s — %s\nCommande #%s, %s\n\n", inv.Number, inv.Seller.Name, shortRef(inv.OrderID), date(inv.IssuedAt))
 	for _, l := range inv.Lines {
 		fmt.Fprintf(&b, "%d × %s : %s (TVA %d %%)\n", l.Quantity, l.Label, Euros(l.TotalCents), l.VATRate)
 	}
